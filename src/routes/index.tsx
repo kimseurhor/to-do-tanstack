@@ -1,120 +1,177 @@
-import { Link } from '@tanstack/react-router'
-import { createFileRoute } from '@tanstack/react-router'
-import {
-  Zap,
-  Server,
-  Route as RouteIcon,
-  Shield,
-  Waves,
-  Sparkles,
-} from 'lucide-react'
+import { LocalCountButton } from '@/components/local-count-button'
+import { ActionButton } from '@/components/ui/action-button'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent } from '@/components/ui/empty'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { db } from '@/db'
+import { todos } from '@/db/schema'
+import { cn } from '@/lib/utils'
+import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
+import { createServerFn, useServerFn } from '@tanstack/react-start'
+import { eq } from 'drizzle-orm'
+import { EditIcon, ListTodoIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { startTransition, use, useState } from 'react'
+import { z } from 'zod'
 
-export const Route = createFileRoute('/')({ component: App })
+
+const serverLoader = createServerFn({ method: "GET" }).handler(() => {
+  return db.query.todos.findMany()
+})
+
+export const Route = createFileRoute('/')({
+  component: App, loader: () => {
+    return serverLoader()
+  }
+})
 
 function App() {
-  const features = [
-    {
-      icon: <Zap className="w-12 h-12 text-cyan-400" />,
-      title: 'Powerful Server Functions',
-      description:
-        'Write server-side code that seamlessly integrates with your client components. Type-safe, secure, and simple.',
-    },
-    {
-      icon: <Server className="w-12 h-12 text-cyan-400" />,
-      title: 'Flexible Server Side Rendering',
-      description:
-        'Full-document SSR, streaming, and progressive enhancement out of the box. Control exactly what renders where.',
-    },
-    {
-      icon: <RouteIcon className="w-12 h-12 text-cyan-400" />,
-      title: 'API Routes',
-      description:
-        'Build type-safe API endpoints alongside your application. No separate backend needed.',
-    },
-    {
-      icon: <Shield className="w-12 h-12 text-cyan-400" />,
-      title: 'Strongly Typed Everything',
-      description:
-        'End-to-end type safety from server to client. Catch errors before they reach production.',
-    },
-    {
-      icon: <Waves className="w-12 h-12 text-cyan-400" />,
-      title: 'Full Streaming Support',
-      description:
-        'Stream data from server to client progressively. Perfect for AI applications and real-time updates.',
-    },
-    {
-      icon: <Sparkles className="w-12 h-12 text-cyan-400" />,
-      title: 'Next Generation Ready',
-      description:
-        'Built from the ground up for modern web applications. Deploy anywhere JavaScript runs.',
-    },
-  ]
+  const todo = Route.useLoaderData()
+  const completedCount = todo.filter(t => t.isComplete).length
+  const totalCont = todo.length
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900">
-      <Link to='/'>test</Link>
-      <section className="relative py-20 px-6 text-center overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/10 via-blue-500/10 to-purple-500/10"></div>
-        <div className="relative max-w-5xl mx-auto">
-          <div className="flex items-center justify-center gap-6 mb-6">
-            <img
-              src="/tanstack-circle-logo.png"
-              alt="TanStack Logo"
-              className="w-24 h-24 md:w-32 md:h-32"
-            />
-            <h1 className="text-6xl md:text-7xl font-black text-white [letter-spacing:-0.08em]">
-              <span className="text-gray-300">TANSTACK</span>{' '}
-              <span className="bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
-                START
-              </span>
-            </h1>
-          </div>
-          <p className="text-2xl md:text-3xl text-gray-300 mb-4 font-light">
-            The framework for next generation AI applications
-          </p>
-          <p className="text-lg text-gray-400 max-w-3xl mx-auto mb-8">
-            Full-stack framework powered by TanStack Router for React and Solid.
-            Build modern applications with server functions, streaming, and type
-            safety.
-          </p>
-          <div className="flex flex-col items-center gap-4">
-            <a
-              href="https://tanstack.com/start"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-8 py-3 bg-cyan-500 hover:bg-cyan-600 text-white font-semibold rounded-lg transition-colors shadow-lg shadow-cyan-500/50"
-            >
-              Documentation
-            </a>
-            <p className="text-gray-400 text-sm mt-2">
-              Begin your TanStack Start journey by editing{' '}
-              <code className="px-2 py-1 bg-slate-700 rounded text-cyan-400">
-                /src/routes/index.tsx
-              </code>
-            </p>
-          </div>
-        </div>
-      </section>
 
-      <section className="py-16 px-6 max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {features.map((feature, index) => (
-            <div
-              key={index}
-              className="bg-slate-800/50 backdrop-blur-sm border border-slate-700 rounded-xl p-6 hover:border-cyan-500/50 transition-all duration-300 hover:shadow-lg hover:shadow-cyan-500/10"
-            >
-              <div className="mb-4">{feature.icon}</div>
-              <h3 className="text-xl font-semibold text-white mb-3">
-                {feature.title}
-              </h3>
-              <p className="text-gray-400 leading-relaxed">
-                {feature.description}
-              </p>
-            </div>
-          ))}
+    <div className='min-h-screen container space-y-8'>
+      <div className="flex justify-center items-center gap-4">
+        <div className="space-y-2">
+          <h1 className="text-4xl font-bold">
+            Todo List TanStack
+          </h1>
+          {totalCont > 0 && (
+            <Badge variant={'outline'}>
+              {completedCount} / {totalCont} completed
+            </Badge>
+          )}
         </div>
-      </section>
+        <div className='flex gap-2'>
+          <LocalCountButton />
+          <Button size={'sm'} asChild>
+            <Link to='/todos/new'><PlusIcon />Add Todo</Link>
+          </Button>
+        </div>
+      </div>
+      <TodoListTable todos={todo} />
     </div>
   )
+}
+
+function TodoListTable({
+  todos,
+}: {
+  todos: Array<{
+    id: string
+    name: string
+    isComplete: boolean
+    createdAt: Date
+
+  }>
+}) {
+  if (todos.length === 0) {
+    return <Empty className='border border-dashed'>
+      <EmptyHeader>
+        <EmptyMedia variant='icon'>
+          <ListTodoIcon />
+        </EmptyMedia>
+        <EmptyTitle>No todos found</EmptyTitle>
+        <EmptyDescription>Try adding a new todo</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button asChild>
+          <Link to='/todos/new'><PlusIcon />Add Todo</Link>
+        </Button>
+      </EmptyContent>
+    </Empty>
+  }
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow className='hover:bg-transparent'>
+          <TableHead></TableHead>
+          <TableHead>Task</TableHead>
+          <TableHead>Created On</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {todos.map(todo => (
+          <TodoTableRow key={todo.id} {...todo} />
+        ))}
+      </TableBody>
+    </Table>
+  )
+}
+
+const deleteFn = createServerFn({ method: "POST" }).inputValidator(z.object({ id: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    await db.delete(todos).where(eq(todos.id, data.id))
+
+    return { error: false }
+  })
+
+const toggleFn = createServerFn({ method: "POST" }).inputValidator(z.object({ id: z.string().min(1), isComplete: z.boolean() }))
+  .handler(async ({ data }) => {
+    await new Promise((res) => setTimeout(res, 500))
+    await db.update(todos).set({ isComplete: data.isComplete }).where(eq(todos.id, data.id))
+  })
+
+function TodoTableRow({ createdAt, id, isComplete, name }: {
+  id: string
+  name: string
+  isComplete: boolean
+  createdAt: Date
+
+}) {
+  const deteleFnServer = useServerFn(deleteFn)
+  const toggleFnServer = useServerFn(toggleFn)
+  const [isCurrentComplete, setIsCurrentComplete] = useState(isComplete)
+  const router = useRouter()
+  return (
+    <TableRow onClick={(e) => {
+      const target = e.target as HTMLElement
+      if (target.closest("[data-actions]")) return
+
+      setIsCurrentComplete(c => !c)
+      startTransition(async () => {
+        await toggleFnServer({ data: { id, isComplete: !isCurrentComplete } })
+        router.invalidate()
+      })
+
+    }}>
+      <TableCell>
+        <Checkbox checked={isCurrentComplete} />
+      </TableCell>
+
+
+      <TableCell className={cn('font-medium', isCurrentComplete && 'text-muted-foreground line-through')}>{name}</TableCell>
+      <TableCell className='text-sm text-muted-foreground'>{formatDate(createdAt)}</TableCell>
+      <TableCell>
+        <div className='flex items-center justify-end gap-1'>
+          <Button variant={'ghost'} size={'icon-sm'} asChild>
+            <Link to='/todos/$id/edit' params={{ id }}>
+              <EditIcon />
+            </Link>
+          </Button>
+          <ActionButton action={async () => {
+            const res = await deteleFnServer({ data: { id } })
+            router.invalidate()
+            return res
+          }
+          }
+            variant={'destructiveghost'} size={'icon-sm'}>
+            <Trash2Icon />
+          </ActionButton>
+        </div>
+      </TableCell>
+
+    </TableRow>
+  )
+}
+
+function formatDate(date: Date) {
+  const formater = new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'short',
+  })
+  return formater.format(date)
 }
