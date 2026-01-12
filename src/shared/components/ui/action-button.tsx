@@ -1,7 +1,7 @@
 import { type ComponentProps, type ReactNode, useTransition } from "react"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/shared/components/ui/button"
 import { toast } from "sonner"
-import { LoadingSwap } from "@/components/ui/loading-swap"
+import { LoadingSwap } from "@/shared/components/ui/loading-swap"
 import {
   AlertDialog,
   AlertDialogDescription,
@@ -12,7 +12,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
+} from "@/shared/components/ui/alert-dialog"
 
 export function ActionButton({
   action,
